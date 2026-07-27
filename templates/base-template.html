@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{REPORT_TITLE}} · 战略市场调研手册</title>
+
+<!-- ECharts -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+
+<style>
+:root {
+  --bg: #f0f3f8;
+  --bg2: #ffffff;
+  --bg3: #e8edf5;
+  --ink: #1a2332;
+  --muted: #5a6c7d;
+  --rule: #d5dce6;
+  --accent: #1a6b8e;
+  --accent2: #e8814a;
+  --accent-light: #e0f0f5;
+  --accent2-light: #fceee5;
+  --success: #2d8659;
+  --warn: #c44d3f;
+  --sidebar-w: 300px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Progress Bar === */
+.progress-bar {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 3px; background: var(--rule);
+  z-index: 1000;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+/* === Sidebar === */
+.sidebar {
+  position: fixed; top: 0; left: 0;
+  width: var(--sidebar-w); height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--rule);
+  overflow-y: auto;
+  z-index: 900;
+  padding: 0 0 2rem 0;
+  transition: transform 0.3s ease;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 2px; }
+
+.sidebar-header {
+  padding: 1.8rem 1.5rem 1.2rem;
+  border-bottom: 1px solid var(--rule);
+}
+.sidebar-logo {
+  font-size: 1.05rem; font-weight: 700;
+  color: var(--accent); line-height: 1.4;
+}
+.sidebar-subtitle {
+  font-size: 0.75rem; color: var(--muted);
+  margin-top: 0.4rem;
+}
+
+.toc { list-style: none; padding: 0.8rem 0; }
+.toc-item {
+  display: block;
+  padding: 0.5rem 1.5rem 0.5rem 1.5rem;
+  font-size: 0.82rem; color: var(--muted);
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  line-height: 1.5;
+}
+.toc-item:hover { color: var(--accent); background: var(--accent-light); }
+.toc-item.active {
+  color: var(--accent); font-weight: 700;
+  border-left-color: var(--accent);
+  background: var(--accent-light);
+}
+.toc-item .toc-num {
+  font-family: 'Courier New', monospace;
+  font-size: 0.72rem; opacity: 0.6;
+  margin-right: 0.4rem;
+}
+
+/* === Mobile Toggle === */
+.sidebar-toggle {
+  display: none;
+  position: fixed; top: 12px; left: 12px;
+  z-index: 1001;
+  background: var(--bg2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* === Main Content === */
+.main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* === Page System === */
+.page {
+  display: none;
+  min-height: 100vh;
+  padding: 3rem 4rem 6rem;
+  max-width: 920px;
+  margin: 0 auto;
+  animation: fadeInUp 0.5s ease;
+}
+.page.active { display: block; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* === Cover Page === */
+.page.active.cover {
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  text-align: center;
+  background: linear-gradient(135deg, #0d3b54 0%, #1a6b8e 50%, #2a87a8 100%);
+  color: #fff;
+  padding: 4rem 3rem;
+}
+.cover-badge {
+  display: inline-block;
+  padding: 0.35rem 1.2rem;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 50px;
+  font-size: 0.78rem; letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  color: rgba(255,255,255,0.85);
+}
+.cover h1 {
+  font-size: 3rem; font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  max-width: 700px;
+}
+.cover .cover-sub {
+  font-size: 1.15rem;
+  color: rgba(255,255,255,0.8);
+  max-width: 580px;
+  line-height: 1.7;
+  margin-bottom: 2.5rem;
+}
+.cover-meta {
+  display: flex; gap: 2.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.6);
+}
+.cover-meta span { display: flex; align-items: center; gap: 0.4rem; }
+.cover-enter {
+  margin-top: 2.5rem;
+  padding: 0.7rem 2.5rem;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 50px;
+  color: #fff;
+  font-size: 0.9rem; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.cover-enter:hover {
+  background: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.5);
+  transform: translateY(-2px);
+}
+
+/* === Content Typography === */
+.page h2 {
+  font-size: 1.9rem; font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 3px solid var(--accent);
+  display: inline-block;
+}
+.page .page-num {
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem; color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+.page h3 {
+  font-size: 1.2rem; font-weight: 700;
+  color: var(--accent);
+  margin: 2rem 0 0.8rem;
+}
+.page h4 {
+  font-size: 1rem; font-weight: 700;
+  color: var(--ink);
+  margin: 1.5rem 0 0.5rem;
+}
+.page p {
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+.page ul {
+  list-style: none;
+  margin: 1rem 0 1.5rem 0;
+}
+.page ul li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.6rem;
+  color: var(--ink);
+}
+.page ul li::before {
+  content: '';
+  position: absolute; left: 0; top: 0.65em;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.page ul li ul { margin-top: 0.5rem; }
+.page ul li ul li::before { background: var(--accent2); width: 5px; height: 5px; }
+
+.page strong { color: var(--ink); font-weight: 700; }
+.page em { font-style: italic; color: var(--muted); }
+
+/* === Callout === */
+.callout {
+  background: var(--accent-light);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 1rem 1.3rem;
+  margin: 1.5rem 0;
+}
+.callout .callout-label {
+  font-size: 0.75rem; font-weight: 700;
+  color: var(--accent); letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+.callout p { margin-bottom: 0; font-size: 0.88rem; color: var(--muted); }
+.callout p strong { color: var(--accent); }
+
+/* === Table === */
+.table-wrap {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 600px;
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 700px;
+}
+table thead {
+  position: sticky; top: 0;
+  z-index: 1;
+}
+table th {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+  white-space: nowrap;
+}
+table td {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  color: var(--ink);
+}
+table tr:nth-child(even) td { background: var(--bg3); }
+table tr:hover td { background: var(--accent-light); }
+
+/* === Cards === */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1.2rem;
+  transition: box-shadow 0.2s ease;
+}
+.card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+.card h4 { margin-top: 0; color: var(--accent); }
+.card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 0; }
+
+/* === Stat === */
+.stat-row {
+  display: flex; gap: 2rem;
+  margin: 1.5rem 0;
+  flex-wrap: wrap;
+}
+.stat {
+  flex: 1; min-width: 140px;
+  text-align: center;
+}
+.stat .stat-num {
+  font-size: 2rem; font-weight: 700;
+  color: var(--accent);
+}
+.stat .stat-label {
+  font-size: 0.78rem; color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+/* === Chart Figure === */
+.chart-figure {
+  margin: 2rem 0;
+}
+.chart-figure figcaption {
+  font-size: 0.9rem; font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 0.75rem;
+}
+
+/* === Timeline === */
+.timeline {
+  position: relative;
+  margin: 2rem 0;
+  padding-left: 2rem;
+}
+.timeline::before {
+  content: ''; position: absolute;
+  left: 0.5rem; top: 0; bottom: 0;
+  width: 2px; background: var(--accent);
+}
+.timeline-item {
+  position: relative;
+  padding-bottom: 1.8rem;
+}
+.timeline-item::before {
+  content: ''; position: absolute;
+  left: -1.6rem; top: 0.3rem;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+.timeline-item .tl-year {
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem; font-weight: 700;
+  color: var(--accent);
+}
+.timeline-item .tl-content {
+  font-size: 0.85rem; color: var(--ink);
+  margin-top: 0.3rem;
+}
+
+/* === Navigation === */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.3rem;
+  background: var(--bg2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+.nav-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-light);
+}
+.nav-btn.disabled {
+  opacity: 0.4; cursor: not-allowed; pointer-events: none;
+}
+.page-counter {
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem; color: var(--muted);
+}
+
+/* === Rating Stars === */
+.rating { color: var(--accent2); font-size: 0.85rem; letter-spacing: 1px; }
+
+/* === Footer === */
+.report-footer {
+  text-align: center;
+  padding: 2rem 4rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* === Data Source Annotations === */
+.data-src {
+  font-size: 0.7rem;
+  color: var(--muted);
+  background: var(--bg3);
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  margin-left: 0.3rem;
+  white-space: nowrap;
+  font-family: 'Courier New', monospace;
+}
+.method-box {
+  background: var(--bg3);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1rem 1.3rem;
+  margin: 1.5rem 0;
+}
+.method-box .method-label {
+  font-size: 0.75rem; font-weight: 700;
+  color: var(--accent2); letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.method-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem; }
+.method-box p:last-child { margin-bottom: 0; }
+
+/* === Responsive === */
+@media (max-width: 900px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .page { padding: 2rem 1.5rem 4rem; }
+}
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    box-shadow: 2px 0 20px rgba(0,0,0,0.15);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-toggle { display: block; }
+  .main { margin-left: 0; }
+  .cover h1 { font-size: 2rem; }
+  .cover .cover-sub { font-size: 0.95rem; }
+  .cover-meta { flex-direction: column; gap: 0.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- Mobile Toggle -->
+<div class="sidebar-toggle" onclick="toggleSidebar()">&#9776;</div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">{{REPORT_TITLE}}<br>战略市场调研手册</div>
+    <div class="sidebar-subtitle">{{YEAR}} · 整合版</div>
+  </div>
+  <nav class="toc" id="toc">
+    <!-- TOC_ITEMS_START -->
+    <a class="toc-item active" data-page="0" onclick="goToPage(0)"><span class="toc-num">00</span>封面</a>
+    <!-- TOC_ITEMS_END -->
+  </nav>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+
+<!-- ============ Page 0: Cover ============ -->
+<section class="page cover active" data-page="0">
+  <span class="cover-badge">Strategic Market Research</span>
+  <h1>{{REPORT_TITLE}}<br>战略市场调研手册</h1>
+  <p class="cover-sub">{{COVER_DESCRIPTION}}</p>
+  <div class="cover-meta">
+    <span>{{YEAR_MONTH}}</span>
+    <span>{{CHAPTER_COUNT}}个章节</span>
+  </div>
+  <button class="cover-enter" onclick="goToPage(1)">开始翻阅 &rarr;</button>
+</section>
+
+<!-- ============ Page 1+: Chapter Sections ============ -->
+<!-- CHAPTER_SECTIONS_START -->
+<!-- Each chapter section follows this pattern:
+<section class="page" data-page="{N}">
+  <span class="page-num">第{N}章 / CHAPTER {NN}</span>
+  <h2>章节标题</h2>
+  
+  <h3>小节标题</h3>
+  <p>正文内容 <span class="data-src">[来源: 机构名, 年份]</span></p>
+  
+  <div class="method-box">
+    <div class="method-label">说明标题</div>
+    <p>说明内容</p>
+  </div>
+  
+  <div class="stat-row">
+    <div class="stat"><div class="stat-num">$XX亿</div><div class="stat-label">描述</div></div>
+  </div>
+  
+  <figure class="chart-figure">
+    <figcaption>图N：图表标题</figcaption>
+    <div id="chart-{name}" style="width:100%;min-height:360px"></div>
+  </figure>
+  
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>列1</th><th>列2</th></tr></thead>
+      <tbody><tr><td>数据</td><td>数据</td></tr></tbody>
+    </table>
+  </div>
+  
+  <div class="card-grid">
+    <div class="card">
+      <h4>卡片标题</h4>
+      <p>卡片内容</p>
+      <p><span class="rating">★★★★★</span></p>
+    </div>
+  </div>
+  
+  <div class="callout">
+    <div class="callout-label">战略启示</div>
+    <p>基于本章分析的战略建议...</p>
+  </div>
+  
+  <div class="page-nav">
+    <a class="nav-btn nav-prev" onclick="goToPage({N-1})">&larr; 上一章</a>
+    <span class="page-counter">{N+1} / {total}</span>
+    <a class="nav-btn nav-next" onclick="goToPage({N+1})">下一章 &rarr;</a>
+  </div>
+</section>
+-->
+<!-- CHAPTER_SECTIONS_END -->
+
+<!-- Report Footer -->
+<div class="report-footer">
+  <p>{{REPORT_TITLE}} · 战略市场调研手册 | 数据截止日期：{{DATA_CUTOFF_DATE}}</p>
+  <p style="margin-top:0.5rem;">资料来源：{{DATA_SOURCES_LIST}}；各大厂商公开新闻、报告和产品文档；以及对市场趋势的战略推演。</p>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// === Page Navigation ===
+var totalPages = {{TOTAL_PAGES}};
+var currentPage = 0;
+
+function goToPage(n) {
+  if (n < 0 || n >= totalPages) return;
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  var target = document.querySelector('.page[data-page="' + n + '"]');
+  if (target) {
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  currentPage = n;
+  updateTOC();
+  updateProgress();
+  updateNavButtons();
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+  if (window.initPageCharts) window.initPageCharts(n);
+}
+
+function updateTOC() {
+  document.querySelectorAll('.toc-item').forEach(function(item) {
+    if (parseInt(item.dataset.page) === currentPage) {
+      item.classList.add('active');
+    } else {
+      item.classList.remove('active');
+    }
+  });
+}
+
+function updateProgress() {
+  var pct = ((currentPage + 1) / totalPages) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function updateNavButtons() {
+  var prevBtns = document.querySelectorAll('.nav-prev');
+  var nextBtns = document.querySelectorAll('.nav-next');
+  prevBtns.forEach(function(btn) {
+    if (currentPage <= 1) btn.classList.add('disabled');
+    else btn.classList.remove('disabled');
+  });
+  nextBtns.forEach(function(btn) {
+    if (currentPage >= totalPages - 1) btn.classList.add('disabled');
+    else btn.classList.remove('disabled');
+  });
+  var counters = document.querySelectorAll('.page-counter');
+  counters.forEach(function(c) {
+    c.textContent = (currentPage + 1) + ' / ' + totalPages;
+  });
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft' && currentPage > 0) goToPage(currentPage - 1);
+  if (e.key === 'ArrowRight' && currentPage < totalPages - 1) goToPage(currentPage + 1);
+});
+
+// Init
+updateTOC();
+updateProgress();
+updateNavButtons();
+</script>
+
+<!-- Chart scripts -->
+<script src="assets/charts.js"></script>
+
+</body>
+</html>
